@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صندوق هدايا عمتو 🎁</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #FFF9F2;
+      --pink: #F4A7B9;
+      --pink-dark: #E07A90;
+      --sage: #8BA888;
+      --gold: #D4AF37;
+      --text: #4A3B3C;
+      --card: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(#f4a7b922 2px, transparent 2px),
+        radial-gradient(#8ba8881a 2px, transparent 2px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* القطط والورود في الحواف */
+    .corner-deco {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1;
+      font-size: 2.5rem;
+      user-select: none;
+      opacity: 0.9;
+      animation: float 4s ease-in-out infinite;
+    }
+    .top-right { top: 10px; right: 12px; }
+    .top-left { top: 12px; left: 12px; animation-delay: 1s; }
+    .bottom-right { bottom: 14px; right: 12px; animation-delay: 0.5s; }
+    .bottom-left { bottom: 14px; left: 12px; animation-delay: 1.5s; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      padding: 40px 20px 80px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      color: var(--pink-dark);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #6f5a5c;
+      margin-bottom: 30px;
+    }
+
+    /* صندوق الهدايا التفاعلي */
+    .gift-box-wrap {
+      margin: 20px auto 30px;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    .gift-box-wrap:hover { transform: scale(1.06); }
+    .gift-emoji {
+      font-size: 110px;
+      filter: drop-shadow(0 12px 18px rgba(224, 122, 144, 0.35));
+      transition: transform 0.4s ease;
+    }
+    .gift-shake {
+      animation: shake 0.6s ease-in-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-10deg) scale(1.1); }
+      40% { transform: rotate(10deg) scale(1.1); }
+      60% { transform: rotate(-6deg); }
+      80% { transform: rotate(6deg); }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      color: #fff;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(224, 122, 144, 0.35);
+      transition: all 0.25s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(224, 122, 144, 0.45); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--sage);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .admin-link {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.85);
+      border: 1px solid #f0d7dc;
+      color: var(--pink-dark);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      z-index: 5;
+      backdrop-filter: blur(4px);
+    }
+
+    /* زر الموسيقى العائم */
+    .music-btn {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      border: 1px solid var(--pink);
+      color: var(--pink-dark);
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      display: none;
+    }
+
+    /* كارت هديتي */
+    .my-gift-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 30px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+      border: 2px dashed var(--pink);
+      text-align: right;
+    }
+
+    /* النوافذ المنبثقة (Modals) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 59, 60, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: right;
+      position: relative;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+    }
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: #f8eef0;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--pink-dark);
+    }
+
+    label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 0.95rem; }
+    input[type="text"], input[type="password"], input[type="url"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #edd9de;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      background: #fffcfa;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+
+    .media-box {
+      background: #fff8f9;
+      border: 1.5px dashed #efc2cd;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 6px;
+    }
+    .rec-btn {
+      background: #e05a6d;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .rec-btn.recording {
+      animation: pulse 1s infinite;
+      background: #b91c1c;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+    /* معرض عمتو */
+    .gifts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .gift-tile {
+      background: #fff;
+      border-radius: 18px;
+      padding: 18px 14px;
+      box-shadow: 0 6px 18px rgba(224, 122, 144, 0.14);
+      border: 1.5px solid #f7dce2;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .gift-tile:hover { transform: translateY(-4px); }
+    .badges { margin-top: 8px; font-size: 1rem; }
+
+    audio, video { width: 100%; margin-top: 10px; border-radius: 12px; }
+    .nav-row { display: flex; justify-content: space-between; margin-top: 18px; gap: 10px; }
+    .status-msg { margin-top: 10px; font-size: 0.9rem; font-weight: 600; color: var(--sage); text-align: center; }
+    .song-card {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: #f0f5f0;
+      border: 1px solid var(--sage);
+      border-radius: 20px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- القطط والورود في الحواف -->
+  <div class="corner-deco top-right">🐱🌸</div>
+  <div class="corner-deco top-left">🌿🐈</div>
+  <div class="corner-deco bottom-right">🌷🐾</div>
+  <div class="corner-deco bottom-left">🐱🧶</div>
+
+  <!-- زر تشغيل/كتم موسيقى الخلفية -->
+  <button class="music-btn" id="musicToggle" onclick="toggleMusic()">🔇 تشغيل الموسيقى</button>
+  <!-- يمكنك وضع رابط أي ملف MP3 هادئ هنا -->
+  <audio id="bgMusic" loop>
+    <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="container" id="mainView">
+    <h1>شاركوا عمتو فرحتها بكلمة أو صوت أو فيديو في صندوقها السري 🎁</h1>
+    <p class="subtitle">كل الهدايا بتتحفظ بسرية تامة، وعمتو بس هي اللي تقدر تفتح الصندوق وتشوفهم كلهم!</p>
+
+    <div class="gift-box-wrap" onclick="openGuestModal()">
+      <div class="gift-emoji" id="giftEmoji">🎁</div>
+    </div>
+
+    <button class="btn-primary" onclick="openGuestModal()">أضف هديتك للصندوق</button>
+
+    <div id="myGiftSection"></div>
+  </div>
+
+  <!-- شاشة عمتو (معرض الهدايا) -->
+  <div class="container" id="auntView" style="display:none;">
+    <h1>كل سنة وإنتي طيبة يا احلى و اجمل عمتو فالدنيا كلها ، انجووي عمتو! دي هدايا وكلمات الناس اللي بتحبك ❤️</h1>
+    <p class="subtitle">اضغطي على أي ظرف عشان تشوفي وتسمعي المفاجأة اللي جواه</p>
+    <div class="gifts-grid" id="giftsGrid"></div>
+    <button class="btn-secondary" style="margin-top:28px;" onclick="exitAuntView()">العودة للصفحة الرئيسية</button>
+  </div>
+
+  <button class="admin-link" onclick="openPasswordModal()">دخول صاحبة العيد ميلاد 🔑</button>
+
+  <!-- نافذة إرسال هدية -->
+  <div class="modal-overlay" id="guestModal">
+    <div class="modal">
+      <button class="close-btn" onclick="closeModal('guestModal')">×</button>
+      <h2 style="margin-top:0; color:var(--pink-dark);">أضف هديتك لعمتو 💌</h2>
+
+      <label>اسمك *</label>
+      <input type="text" id="senderName" placeholder="اكتب اسمك هنا..." />
+
+      <label>📝 رسالة مكتوبة</label>
+      <textarea id="giftMessage" placeholder="اكتب تهنئتك أو ذكرى حلوة مع عمتو..."></textarea>
+
+      <label>🎙️ ريكورد صوتي (اختياري)</label>
+      <div class="media-box">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="rec-btn" id="recordBtn" onclick="toggleRecording()">ابدأ التسجيل</button>
+          <span id="recTimer" style="font-size:0.85rem; color:#666;">00:00</span>
+        </div>
+        <audio id="audioPreview" controls style="display:none;"></audio>
+        <div style="margin-top:8px; font-size:0.8rem; color:#777;">أو ارفع ملف صوتي جاهز:</div>
+        <input type="file" id="audioFile" accept="audio/*" style="margin-top:4px; font-size:0.8rem;" />
+      </div>
+
+      <label>🎥 فيديو قصير (اختياري - بحد أقصى 50MB)</label>
+      <div class="media-box">
+        <input type="file" id="videoFile" accept="video/*" style="font-size:0.85rem;" />
+        <video id="videoPreview" controls style="display:none;"></video>
+      </div>
+
+      <label>🎵 إهداء أغنية (رابط YouTube أو Spotify - اختياري)</label>
+      <input type="url" id="songUrl" placeholder="https://open.spotify.com/... أو رابط يوتيوب" />
+
+      <button class="btn-primary" id="submitBtn" style="width:100%; margin-top:20px;" onclick="submitGift()">إرسال وإغلاق الظرف</button>
+      <div class="status-msg" id="submitStatus"></div>
+    </div>
+  </div>
+
+  <!-- نافذة كلمة السر لعمتو -->
+  <div class="modal-overlay" id="passwordModal">
+    <div class="modal" style="max-width:360px; text-align:center;">
+      <button class="close-btn" onclick="closeModal('passwordModal')">×</button>
+      <h2 style="margin-top:0; color:var(--pink-dark);">مفاجأة عمتو 🎉</h2>
+      <p style="font-size:0.9rem; color:#666;">اكتبي كلمة السر عشان تفتحي صندوق الهدايا</p>
+      <input type="password" id="auntPassword" placeholder="كلمة السر..." style="text-align:center;" />
+      <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="unlockGifts()">افتح الصندوق 🎁</button>
+      <div id="passError" style="color:#c0392b; font-size:0.85rem; margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- نافذة قراءة الهدية لعمتو -->
+  <div class="modal-overlay" id="readerModal">
+    <div class="modal">
+      <button class="close-btn" onclick="closeModal('readerModal')">×</button>
+      <h2 id="readerName" style="margin-top:0; color:var(--pink-dark);"></h2>
+      <p id="readerMessage" style="white-space:pre-line; line-height:1.8; font-size:1.05rem;"></p>
+      <div id="readerAudio"></div>
+      <div id="readerVideo"></div>
+      <div id="readerSong"></div>
+      <div class="nav-row">
+        <button class="btn-secondary" onclick="prevGift()">السابق</button>
+        <button class="btn-secondary" onclick="nextGift()">التالي</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ======= الإعدادات الأساسية =======
+    const SUPABASE_URL = 'https://bpbpjbggkawdvdnyosjd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_7PqGaPPkQfYw-zruxfvXYw_6CXH3GtU';
+    const BUCKET_NAME = 'Gift-media'; // مطابق لاسم الـ Bucket في Supabase
+    const AUNT_PASSWORD = 'birthday2027'; // <-- تقدر تغير كلمة سر عمتك من هنا
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // إنشاء كود خصوصية فريد لكل جهاز
+    let senderToken = localStorage.getItem('gift_sender_token');
+    if (!senderToken) {
+      senderToken = 'tk_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('gift_sender_token', senderToken);
+    }
+
+    let mediaRecorder, audioChunks = [], recordedAudioBlob = null, recInterval, recSeconds = 0;
+    let allGifts = [], currentGiftIndex = 0;
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function openGuestModal() { openModal('guestModal'); }
+    function openPasswordModal() { openModal('passwordModal'); }
+
+    // معاينة الفيديو قبل الرفع
+    document.getElementById('videoFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const preview = document.getElementById('videoPreview');
+      if (file) {
+        if (file.size > 50 * 1024 * 1024) {
+          alert('حجم الفيديو أكبر من 50 ميجابايت! اختار فيديو أقصر شوية.');
+          e.target.value = '';
+          preview.style.display = 'none';
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      }
+    });
+
+    // التسجيل الصوتي
+    async function toggleRecording() {
+      const btn = document.getElementById('recordBtn');
+      const timer = document.getElementById('recTimer');
+      const preview = document.getElementById('audioPreview');
+
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          recSeconds = 0;
+
+          mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            recordedAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            preview.src = URL.createObjectURL(recordedAudioBlob);
+            preview.style.display = 'block';
+            stream.getTracks().forEach(t => t.stop());
+          };
+
+          mediaRecorder.start();
+          btn.textContent = 'إيقاف التسجيل';
+          btn.classList.add('recording');
+          recInterval = setInterval(() => {
+            recSeconds++;
+            const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+            const s = String(recSeconds % 60).padStart(2, '0');
+            timer.textContent = `${m}:${s}`;
+          }, 1000);
+        } catch (err) {
+          alert('مش قادر أوصل للميكروفون. اتأكد إنك سمحت بإذن الميكروفون أو ارفع ملف صوتي جاهز.');
+        }
+      } else {
+        mediaRecorder.stop();
+        clearInterval(recInterval);
+        btn.textContent = 'إعادة التسجيل';
+        btn.classList.remove('recording');
+      }
+    }
+
+    // رفع ملف إلى Supabase Storage
+    async function uploadFile(file, prefix) {
+      const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop() : 'webm';
+      const filePath = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await sb.storage.from(BUCKET_NAME).upload(filePath, file);
+      if (error) throw error;
+      const { data } = sb.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    // إرسال الهدية
+    async function submitGift() {
+      const name = document.getElementById('senderName').value.trim();
+      const message = document.getElementById('giftMessage').value.trim();
+      const songUrl = document.getElementById('songUrl').value.trim();
+      const audioInput = document.getElementById('audioFile').files[0];
+      const videoInput = document.getElementById('videoFile').files[0];
+      const status = document.getElementById('submitStatus');
+      const btn = document.getElementById('submitBtn');
+
+      if (!name) { alert('من فضلك اكتب اسمك الأول 😊'); return; }
+      if (!message && !recordedAudioBlob && !audioInput && !videoInput && !songUrl) {
+        alert('اكتب رسالة أو ضيف صوت أو فيديو أو أغنية الأول!');
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = 'جاري حفظ هديتك في الصندوق... ⏳';
+
+      try {
+        let audioUrl = null, videoUrl = null;
+        if (recordedAudioBlob) {
+          audioUrl = await uploadFile(recordedAudioBlob, 'audio');
+        } else if (audioInput) {
+          audioUrl = await uploadFile(audioInput, 'audio');
+        }
+        if (videoInput) {
+          videoUrl = await uploadFile(videoInput, 'video');
+        }
+
+        const { error } = await sb.from('gifts').insert([{
+          sender_name: name,
+          message: message || null,
+          audio_url: audioUrl,
+          video_url: videoUrl,
+          song_url: songUrl || null,
+          sender_token: senderToken
+        }]);
+        if (error) throw error;
+
+        status.textContent = 'تم حفظ هديتك بنجاح! عمتو بس هي اللي تقدر تشوف كل الهدايا وقت عيد ميلادها 🎉';
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        document.getElementById('giftEmoji').classList.add('gift-shake');
+        setTimeout(() => {
+          document.getElementById('giftEmoji').classList.remove('gift-shake');
+          closeModal('guestModal');
+          loadMyGifts();
+        }, 1200);
+      } catch (err) {
+        console.error(err);
+        status.style.color = '#c0392b';
+        status.textContent = 'حصل خطأ أثناء الحفظ: ' + (err.message || 'تأكد من الاتصال');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // عرض هدية المرسل فقط
+    async function loadMyGifts() {
+      const { data } = await sb.from('gifts')
+        .select('*')
+        .eq('sender_token', senderToken)
+        .order('created_at', { ascending: false });
+
+      const sec = document.getElementById('myGiftSection');
+      if (!data || data.length === 0) { sec.innerHTML = ''; return; }
+
+      sec.innerHTML = `<h3 style="margin-top:34px; color:var(--pink-dark);">هديتك التي أرسلتها (تظهر لك وحدك) 💌</h3>` +
+        data.map(g => `
+          <div class="my-gift-card">
+            <strong>من: ${g.sender_name}</strong>
+            ${g.message ? `<p style="margin:8px 0;">${g.message}</p>` : ''}
+            ${g.audio_url ? `<audio controls src="${g.audio_url}"></audio>` : ''}
+            ${g.video_url ? `<video controls src="${g.video_url}"></video>` : ''}
+            ${g.song_url ? `<br><a class="song-card" href="${g.song_url}" target="_blank">🎵 افتح الأغنية المهداة</a>` : ''}
+          </div>
+        `).join('');
+    }
+
+    // فتح الصندوق لعمتو
+    async function unlockGifts() {
+      const pass = document.getElementById('auntPassword').value.trim();
+      const err = document.getElementById('passError');
+      if (pass !== AUNT_PASSWORD) {
+        err.textContent = 'كلمة السر غير صحيحة، جربي تاني 😊';
+        return;
+      }
+      err.textContent = '';
+      closeModal('passwordModal');
+
+      // احتفال وفتح الموسيقى
+      confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
+      const music = document.getElementById('bgMusic');
+      const mBtn = document.getElementById('musicToggle');
+      mBtn.style.display = 'block';
+      music.play().then(() => { mBtn.textContent = '🔊 إيقاف الموسيقى'; }).catch(() => {});
+
+      document.getElementById('mainView').style.display = 'none';
+      document.getElementById('auntView').style.display = 'block';
+
+      const { data } = await sb.from('gifts').select('*').order('created_at', { ascending: false });
+      allGifts = data || [];
+      const grid = document.getElementById('giftsGrid');
+      if (allGifts.length === 0) {
+        grid.innerHTML = '<p>لسه مفيش هدايا مرسلة لحد دلوقتي 🎁</p>';
+        return;
+      }
+      grid.innerHTML = allGifts.map((g, i) => `
+        <div class="gift-tile" onclick="openReader(${i})">
+          <div style="font-size:2rem;">💌</div>
+          <div style="font-weight:700; margin-top:6px;">${g.sender_name}</div>
+          <div class="badges">
+            ${g.message ? '📝 ' : ''}
+            ${g.audio_url ? '🎙️ ' : ''}
+            ${g.video_url ? '🎥 ' : ''}
+            ${g.song_url ? '🎵' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openReader(idx) {
+      currentGiftIndex = idx;
+      const g = allGifts[idx];
+      document.getElementById('readerName').textContent = `هدية من: ${g.sender_name} ❤️`;
+      document.getElementById('readerMessage').textContent = g.message || '';
+      document.getElementById('readerAudio').innerHTML = g.audio_url ? `<audio controls src="${g.audio_url}"></audio>` : '';
+      document.getElementById('readerVideo').innerHTML = g.video_url ? `<video controls src="${g.video_url}"></video>` : '';
+      document.getElementById('readerSong').innerHTML = g.song_url ? `<a class="song-card" href="${g.song_url}" target="_blank">🎵 تشغيل الأغنية المهداة</a>` : '';
+      openModal('readerModal');
+    }
+
+    function nextGift() { openReader((currentGiftIndex + 1) % allGifts.length); }
+    function prevGift() { openReader((currentGiftIndex - 1 + allGifts.length) % allGifts.length); }
+
+    function exitAuntView() {
+      document.getElementById('auntView').style.display = 'none';
+      document.getElementById('mainView').style.display = 'block';
+    }
+
+    function toggleMusic() {
+      const music = document.getElementById('bgMusic');
+      const btn = document.getElementById('musicToggle');
+      if (music.paused) {
+        music.play();
+        btn.textContent = '🔊 إيقاف الموسيقى';
+      } else {
+        music.pause();
+        btn.textContent = '🔇 تشغيل الموسيقى';
+      }
+    }
+
+    loadMyGifts();
+  </script>
+</body>
+</html>
