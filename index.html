@@ -467,10 +467,117 @@
       font-weight: 700;
       font-size: 0.9rem;
       margin-bottom: 10px;
+ 
     }
+        /* Year Selector Overlay */
+    #yearOverlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #fff1f5 0%, #fce7f3 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+    .year-card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 32px 24px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(219, 39, 119, 0.15);
+      border: 2px solid #fbcfe8;
+    }
+    .year-title {
+      font-size: 1.6rem;
+      color: #db2777;
+      margin: 0 0 8px;
+      font-weight: 800;
+    }
+    .year-sub {
+      color: #6b7280;
+      font-size: 0.95rem;
+      margin: 0 0 24px;
+    }
+    .year-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      border: 2px solid #f9a8d4;
+      background: #fff1f5;
+      color: #be185d;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .year-btn:hover {
+      transform: translateY(-2px);
+      background: #fce7f3;
+    }
+    .year-btn.locked {
+      background: #f3f4f6;
+      border-color: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .year-btn.locked:hover {
+      transform: none;
+      background: #f3f4f6;
+    }
+    .year-badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #db2777;
+      color: #fff;
+    }
+    .year-btn.locked .year-badge {
+      background: #9ca3af;
+    }
+    .change-year-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 900;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid #f9a8d4;
+      color: #be185d;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
   </style>
+  
 </head>
 <body>
+  <!-- Year Selector Overlay -->
+  <div id="yearOverlay">
+    <div class="year-card">
+      <div style="font-size: 2.5rem; margin-bottom: 8px;">🎂🐾</div>
+      <h2 class="year-title">Choose Birthday Year</h2>
+      <p class="year-sub">Every year is saved here forever 💖</p>
+      <button class="year-btn" onclick="selectYear(2027)">
+        <span>🎉 Birthday 2027</span>
+        <span class="year-badge">Open ✨</span>
+      </button>
+      <button class="year-btn locked" onclick="alert('Birthday 2028 is locked for now! Coming Soon 🔒')">
+        <span>✨ Birthday 2028</span>
+        <span class="year-badge">Coming Soon 🔒</span>
+      </button>
+    </div>
+  </div>
+  <button class="change-year-btn" onclick="openYearSelector()">📅 <span id="activeYearLabel">2027</span> ▾</button>
 
   <div class="container">
     <div class="card">
@@ -664,6 +771,17 @@
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const OWNER_PASSWORD = 'My Birthday 2027';
+        let selectedYear = 2027;
+    function selectYear(year) {
+      selectedYear = year;
+      document.getElementById('activeYearLabel').textContent = year;
+      document.getElementById('yearOverlay').style.display = 'none';
+      if (typeof loadMyGifts === 'function') loadMyGifts();
+    }
+    function openYearSelector() {
+      document.getElementById('yearOverlay').style.display = 'flex';
+    }
+
     let senderToken = localStorage.getItem('bd_sender_token');
     if (!senderToken) {
       senderToken = 'tok_' + Math.random().toString(36).slice(2) + Date.now();
@@ -820,6 +938,7 @@
           audio_url: finalAudioUrl,
           video_url: finalVideoUrl,
           song_url: songUrl || null,
+                    year: selectedYear,
           sender_token: senderToken
         }]);
 
@@ -849,6 +968,8 @@
         .from('gifts')
         .select('*')
         .eq('sender_token', senderToken)
+                  .eq('year', selectedYear)
+
         .order('created_at', { ascending: false });
 
       if (error || !data || data.length === 0) {
@@ -897,6 +1018,8 @@
       const { data, error } = await supabaseClient
         .from('gifts')
         .select('*')
+                  .eq('year', selectedYear)
+
         .order('created_at', { ascending: false });
 
       if (error || !data) {
